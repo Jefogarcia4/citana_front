@@ -1,11 +1,14 @@
 import { api } from '@/lib/api'
-import type { Service } from '@/types'
+import type { DurationUnit, PriceType, Service } from '@/types'
 
 export interface ServicePayload {
   name: string
   description?: string | null
   price: number
+  priceMax?: number | null
+  priceType: PriceType
   durationMinutes: number
+  durationUnit: DurationUnit
   isActive?: boolean
 }
 

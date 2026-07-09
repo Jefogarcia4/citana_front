@@ -39,6 +39,26 @@ export function formatDateTime(iso: string): string {
   return format(parseISO(iso), "d MMM yyyy, HH:mm", { locale: es })
 }
 
+/** Precio de un servicio: fijo ("$X") o rango ("$X – $Y"). */
+export function formatServicePrice(
+  service: { price: number; priceMax?: number | null; priceType?: string },
+  currency: string,
+): string {
+  if (service.priceType === 'Range' && service.priceMax != null) {
+    return `${formatCurrency(service.price, currency)} – ${formatCurrency(service.priceMax, currency)}`
+  }
+  return formatCurrency(service.price, currency)
+}
+
+/** Duración según la unidad preferida del servicio: "30 min" o "1.5 h". */
+export function formatServiceDuration(minutes: number, unit?: string): string {
+  if (unit === 'Hours') {
+    const h = minutes / 60
+    return `${Number.isInteger(h) ? h : Number(h.toFixed(2))} h`
+  }
+  return `${minutes} min`
+}
+
 /** Devuelve "yyyy-MM-dd" a partir de un Date (para enviar a la API). */
 export function toDateKey(date: Date): string {
   return format(date, 'yyyy-MM-dd')

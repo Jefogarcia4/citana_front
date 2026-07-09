@@ -9,7 +9,7 @@ import { servicesApi } from '@/api/services'
 import type { ServicePayload } from '@/api/services'
 import type { Service } from '@/types'
 import { getErrorMessage } from '@/lib/api'
-import { formatCurrency } from '@/lib/utils'
+import { formatServiceDuration, formatServicePrice } from '@/lib/utils'
 import { useBusinessCurrency } from '@/hooks/useBusinessCurrency'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { PageLoader } from '@/components/ui/Spinner'
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 
 export function ServicesPage() {
@@ -79,12 +80,13 @@ export function ServicesPage() {
                 {!s.isActive && <Badge className="bg-slate-200 text-slate-600 ring-slate-300">Inactivo</Badge>}
               </div>
               {s.description && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{s.description}</p>}
-              <div className="mt-4 flex items-center gap-4 text-sm text-slate-600">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-4 w-4 text-slate-400" /> {s.durationMinutes} min
+                  <Clock className="h-4 w-4 text-slate-400" /> {formatServiceDuration(s.durationMinutes, s.durationUnit)}
                 </span>
                 <span className="flex items-center gap-1 font-medium text-brand-700">
-                  <DollarSign className="h-4 w-4" /> {formatCurrency(s.price, currency)}
+                  <DollarSign className="h-4 w-4" /> {formatServicePrice(s, currency)}
+                  {s.priceType === 'Range' && <span className="text-xs font-normal text-slate-400">(rango)</span>}
                 </span>
               </div>
               <div className="mt-4 flex gap-2 border-t border-slate-100 pt-4">
@@ -112,18 +114,40 @@ export function ServicesPage() {
   )
 }
 
-const schema = z.object({
-  name: z.string().min(1, 'Ingrese un nombre'),
-  description: z.string().optional(),
-  price: z.number({ message: 'Ingrese un precio' }).gt(0, 'El precio debe ser mayor a 0'),
-  durationMinutes: z
-    .number({ message: 'Ingrese la duración' })
-    .int()
-    .min(5, 'Mínimo 5 minutos')
-    .max(600, 'Máximo 600 minutos'),
-  isActive: z.boolean(),
-})
+const schema = z
+  .object({
+    name: z.string().min(1, 'Ingrese un nombre'),
+    description: z.string().optional(),
+    priceType: z.enum(['Fixed', 'Range']),
+    price: z.number({ message: 'Ingrese un precio' }).gt(0, 'El precio debe ser mayor a 0'),
+    priceMax: z.number().optional(),
+    durationValue: z.number({ message: 'Ingrese la duración' }).gt(0, 'Ingrese la duración'),
+    durationUnit: z.enum(['Minutes', 'Hours']),
+    isActive: z.boolean(),
+  })
+  .refine((d) => d.priceType !== 'Range' || (d.priceMax != null && !Number.isNaN(d.priceMax) && d.priceMax > d.price), {
+    message: 'El máximo debe ser mayor al mínimo',
+    path: ['priceMax'],
+  })
+  .refine(
+    (d) => {
+      const mins = d.durationUnit === 'Hours' ? d.durationValue * 60 : d.durationValue
+      return mins >= 5 && mins <= 600
+    },
+    { message: 'La duración debe estar entre 5 min y 10 h', path: ['durationValue'] },
+  )
 type FormValues = z.infer<typeof schema>
+
+const DEFAULTS: FormValues = {
+  name: '',
+  description: '',
+  priceType: 'Fixed',
+  price: 0,
+  priceMax: undefined,
+  durationValue: 30,
+  durationUnit: 'Minutes',
+  isActive: true,
+}
 
 function ServiceFormModal({
   open,
@@ -140,11 +164,15 @@ function ServiceFormModal({
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', description: '', price: 0, durationMinutes: 30, isActive: true },
+    defaultValues: DEFAULTS,
   })
+
+  const priceType = watch('priceType')
+  const durationUnit = watch('durationUnit')
 
   useEffect(() => {
     if (open) {
@@ -153,11 +181,15 @@ function ServiceFormModal({
           ? {
               name: editing.name,
               description: editing.description ?? '',
+              priceType: editing.priceType,
               price: editing.price,
-              durationMinutes: editing.durationMinutes,
+              priceMax: editing.priceMax ?? undefined,
+              durationValue:
+                editing.durationUnit === 'Hours' ? editing.durationMinutes / 60 : editing.durationMinutes,
+              durationUnit: editing.durationUnit,
               isActive: editing.isActive,
             }
-          : { name: '', description: '', price: 0, durationMinutes: 30, isActive: true },
+          : DEFAULTS,
       )
     }
   }, [open, editing, reset])
@@ -173,27 +205,82 @@ function ServiceFormModal({
     onError: (err) => toast.error(getErrorMessage(err)),
   })
 
+  function onSubmit(values: FormValues) {
+    const durationMinutes =
+      values.durationUnit === 'Hours' ? Math.round(values.durationValue * 60) : Math.round(values.durationValue)
+    mutation.mutate({
+      name: values.name,
+      description: values.description || null,
+      priceType: values.priceType,
+      price: values.price,
+      priceMax: values.priceType === 'Range' ? values.priceMax ?? null : null,
+      durationMinutes,
+      durationUnit: values.durationUnit,
+      isActive: values.isActive,
+    })
+  }
+
   return (
     <Modal open={open} onClose={onClose} title={editing ? 'Editar servicio' : 'Nuevo servicio'}>
-      <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Input label="Nombre" error={errors.name?.message} {...register('name')} />
         <Textarea label="Descripción (opcional)" rows={2} {...register('description')} />
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label={`Precio (${currency})`}
-            type="number"
-            step="1"
-            min="0"
-            error={errors.price?.message}
-            {...register('price', { valueAsNumber: true })}
-          />
-          <Input
-            label="Duración (min)"
-            type="number"
-            error={errors.durationMinutes?.message}
-            {...register('durationMinutes', { valueAsNumber: true })}
-          />
+
+        {/* Precio: fijo o rango */}
+        <div className="space-y-3 rounded-lg border border-slate-200 p-3">
+          <Select label="Tipo de precio" {...register('priceType')}>
+            <option value="Fixed">Precio fijo</option>
+            <option value="Range">Rango de precios</option>
+          </Select>
+          {priceType === 'Range' ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label={`Mínimo (${currency})`}
+                type="number"
+                step="1"
+                min="0"
+                error={errors.price?.message}
+                {...register('price', { valueAsNumber: true })}
+              />
+              <Input
+                label={`Máximo (${currency})`}
+                type="number"
+                step="1"
+                min="0"
+                error={errors.priceMax?.message}
+                {...register('priceMax', { valueAsNumber: true })}
+              />
+            </div>
+          ) : (
+            <Input
+              label={`Precio (${currency})`}
+              type="number"
+              step="1"
+              min="0"
+              error={errors.price?.message}
+              {...register('price', { valueAsNumber: true })}
+            />
+          )}
         </div>
+
+        {/* Duración: valor + unidad */}
+        <div>
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <Input
+              label="Duración"
+              type="number"
+              step={durationUnit === 'Hours' ? '0.25' : '5'}
+              min="0"
+              error={errors.durationValue?.message}
+              {...register('durationValue', { valueAsNumber: true })}
+            />
+            <Select label="Unidad" {...register('durationUnit')}>
+              <option value="Minutes">Minutos</option>
+              <option value="Hours">Horas</option>
+            </Select>
+          </div>
+        </div>
+
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" className="h-4 w-4 rounded border-slate-300" {...register('isActive')} />
           Servicio activo (visible para reservar)

@@ -24,12 +24,14 @@ export function AppointmentDetailModal({
   const [current, setCurrent] = useState<Appointment | null>(appointment)
   const [payStatus, setPayStatus] = useState<PaymentStatus>('Unpaid')
   const [payAmount, setPayAmount] = useState('0')
+  const [price, setPrice] = useState('0')
 
   useEffect(() => {
     setCurrent(appointment)
     if (appointment) {
       setPayStatus(appointment.paymentStatus)
       setPayAmount(String(appointment.amountPaid))
+      setPrice(String(appointment.price))
     }
   }, [appointment])
 
@@ -55,6 +57,18 @@ export function AppointmentDetailModal({
       setCurrent(dto)
       setPayAmount(String(dto.amountPaid))
       toast.success('Pago actualizado.')
+      invalidate()
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  })
+
+  const priceMutation = useMutation({
+    mutationFn: () => appointmentsApi.updatePrice(current!.id, Number(price) || 0),
+    onSuccess: (dto) => {
+      setCurrent(dto)
+      setPrice(String(dto.price))
+      setPayAmount(String(dto.amountPaid))
+      toast.success('Precio actualizado.')
       invalidate()
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -91,6 +105,29 @@ export function AppointmentDetailModal({
               <span className="text-slate-500">Total</span>
               <span className="font-bold text-slate-900">{formatCurrency(a.price, a.currency)}</span>
             </div>
+          </div>
+
+          {/* Precio de la cita (útil para servicios de precio variable) */}
+          <div className="rounded-lg border border-slate-200 p-4">
+            <p className="mb-3 text-sm font-medium text-slate-700">Precio de la cita</p>
+            <div className="flex items-end gap-3">
+              <div className="flex-1">
+                <Input
+                  label={`Precio (${a.currency})`}
+                  type="number"
+                  step="1"
+                  min="0"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </div>
+              <Button size="sm" variant="outline" onClick={() => priceMutation.mutate()} loading={priceMutation.isPending}>
+                Guardar precio
+              </Button>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              Ajusta el precio final si el servicio tiene precio variable.
+            </p>
           </div>
 
           {/* Estado */}

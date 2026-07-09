@@ -12,7 +12,7 @@ import type { BookPayload } from '@/api/appointments'
 import type { Appointment, AvailabilitySlot, Service, StaffAvailability } from '@/types'
 import { useAuth } from '@/context/AuthContext'
 import { getErrorMessage } from '@/lib/api'
-import { cn, formatCurrency, formatDate, formatTime, toDateKey, DAY_NAMES_SHORT } from '@/lib/utils'
+import { cn, formatCurrency, formatServiceDuration, formatServicePrice, formatDate, formatTime, toDateKey, DAY_NAMES_SHORT } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
@@ -121,12 +121,12 @@ export function BookingPage() {
                 >
                   <span className="font-semibold text-slate-900 group-hover:text-brand-700">{s.name}</span>
                   {s.description && <span className="mt-1 text-sm text-slate-500">{s.description}</span>}
-                  <span className="mt-4 flex items-center gap-4 text-sm text-slate-600">
+                  <span className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
                     <span className="flex items-center gap-1">
-                      <Clock className="h-4 w-4 text-slate-400" /> {s.durationMinutes} min
+                      <Clock className="h-4 w-4 text-slate-400" /> {formatServiceDuration(s.durationMinutes, s.durationUnit)}
                     </span>
                     <span className="flex items-center gap-1 font-medium text-brand-700">
-                      <DollarSign className="h-4 w-4" /> {formatCurrency(s.price, business.currency)}
+                      <DollarSign className="h-4 w-4" /> {formatServicePrice(s, business.currency)}
                     </span>
                   </span>
                 </button>
@@ -307,7 +307,11 @@ function ConfirmStep({
               value={`${formatTime(selected.slot.start)} – ${formatTime(selected.slot.end)}`}
             />
             <div className="border-t border-brand-100 pt-3">
-              <SummaryRow label="Total" value={formatCurrency(service.price, currency)} strong />
+              <SummaryRow
+                label={service.priceType === 'Range' ? 'Precio' : 'Total'}
+                value={formatServicePrice(service, currency)}
+                strong
+              />
             </div>
           </dl>
         </div>
@@ -360,7 +364,8 @@ function SelectionSummary({ service, currency, onBack }: { service: Service; cur
       <div>
         <p className="text-xs uppercase tracking-wide text-slate-400">Servicio seleccionado</p>
         <p className="font-semibold text-slate-900">
-          {service.name} · {formatCurrency(service.price, currency)} · {service.durationMinutes} min
+          {service.name} · {formatServicePrice(service, currency)} ·{' '}
+          {formatServiceDuration(service.durationMinutes, service.durationUnit)}
         </p>
       </div>
       <Button variant="ghost" size="sm" onClick={onBack}>

@@ -53,6 +53,9 @@ export const appointmentsApi = {
       .patch<Appointment>(`/appointments/${id}/payment`, { paymentStatus, amountPaid })
       .then((r) => r.data),
 
+  updatePrice: (id: number, price: number) =>
+    api.patch<Appointment>(`/appointments/${id}/price`, { price }).then((r) => r.data),
+
   reschedule: (id: number, staffMemberId: number, startTime: string) =>
     api
       .patch<Appointment>(`/appointments/${id}/reschedule`, { staffMemberId, startTime })

@@ -60,12 +60,18 @@ export interface AuthResponse {
   user: User
 }
 
+export type PriceType = 'Fixed' | 'Range'
+export type DurationUnit = 'Minutes' | 'Hours'
+
 export interface Service {
   id: number
   name: string
   description?: string | null
   price: number
+  priceMax?: number | null
+  priceType: PriceType
   durationMinutes: number
+  durationUnit: DurationUnit
   isActive: boolean
 }
 

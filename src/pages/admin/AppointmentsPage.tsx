@@ -12,7 +12,7 @@ import { availabilityApi } from '@/api/availability'
 import type { Appointment, AppointmentStatus, PaymentStatus } from '@/types'
 import { getErrorMessage } from '@/lib/api'
 import { APPOINTMENT_STATUS_LABELS, APPOINTMENT_STATUSES, PAYMENT_STATUS_LABELS, PAYMENT_STATUSES } from '@/lib/constants'
-import { cn, formatCurrency, formatDate, formatTime, toDateKey } from '@/lib/utils'
+import { cn, formatCurrency, formatServicePrice, formatDate, formatTime, toDateKey } from '@/lib/utils'
 import { useBusinessCurrency } from '@/hooks/useBusinessCurrency'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { AppointmentCalendar } from '@/components/admin/AppointmentCalendar'
@@ -482,7 +482,7 @@ function NewAppointmentModal({
           <option value="">Selecciona un servicio…</option>
           {servicesQuery.data?.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} · {formatCurrency(s.price, currency)}
+              {s.name} · {formatServicePrice(s, currency)}
             </option>
           ))}
         </Select>
