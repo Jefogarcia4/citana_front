@@ -78,7 +78,56 @@ export function ClientsPage() {
         <EmptyState title="Sin clientes" description="No se encontraron clientes con esos criterios." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          {/* Tarjetas (móvil) */}
+          <div className="space-y-3 md:hidden">
+            {data.items.map((c) => (
+              <div key={c.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">
+                      {c.firstName} {c.lastName}
+                    </p>
+                    <p className="truncate text-sm text-slate-600">{c.email}</p>
+                    {c.phone && <p className="text-xs text-slate-400">{c.phone}</p>}
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      onClick={() => {
+                        setEditing(c)
+                        setModalOpen(true)
+                      }}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      title="Editar"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => {
+                          if (confirm(`¿Eliminar a ${c.firstName} ${c.lastName}?`)) removeMutation.mutate(c.id)
+                        }}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                  {c.hasAccount ? (
+                    <Badge className="bg-emerald-100 text-emerald-700 ring-emerald-200">Registrado</Badge>
+                  ) : (
+                    <Badge className="bg-slate-100 text-slate-600 ring-slate-200">Invitado</Badge>
+                  )}
+                  <span className="text-xs text-slate-500">{formatDate(c.createdAt, 'd MMM yyyy')}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tabla (escritorio) */}
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>

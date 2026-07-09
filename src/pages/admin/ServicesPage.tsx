@@ -115,7 +115,7 @@ export function ServicesPage() {
 const schema = z.object({
   name: z.string().min(1, 'Ingrese un nombre'),
   description: z.string().optional(),
-  price: z.number({ message: 'Ingrese un precio' }).min(0, 'El precio no puede ser negativo'),
+  price: z.number({ message: 'Ingrese un precio' }).gt(0, 'El precio debe ser mayor a 0'),
   durationMinutes: z
     .number({ message: 'Ingrese la duración' })
     .int()

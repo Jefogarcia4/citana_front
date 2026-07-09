@@ -41,14 +41,14 @@ export function DashboardPage() {
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={CalendarDays} label="Citas hoy" value={data.todayAppointments} tone="brand" />
         <StatCard icon={Clock} label="Pendientes" value={data.pendingAppointments} tone="amber" />
         <StatCard icon={CalendarCheck} label="Próximas" value={data.upcomingAppointments} tone="blue" />
         <StatCard icon={DollarSign} label="Ingresos del mes" value={formatCurrency(data.monthRevenue, currency)} tone="emerald" />
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:mt-4 sm:gap-4 sm:grid-cols-3">
         <StatCard icon={Users} label="Clientes" value={data.totalClients} tone="slate" />
         <StatCard icon={Scissors} label="Servicios activos" value={data.activeServices} tone="slate" />
         <StatCard icon={UserCog} label="Personal activo" value={data.activeStaff} tone="slate" />
@@ -230,13 +230,13 @@ function StatCard({
   tone: keyof typeof tones
 }) {
   return (
-    <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span className={`flex h-11 w-11 items-center justify-center rounded-lg ${tones[tone]}`}>
+    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:gap-4 sm:p-5">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11 ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
       </span>
-      <div>
-        <p className="text-sm text-slate-500">{label}</p>
-        <p className="text-xl font-bold text-slate-900">{value}</p>
+      <div className="min-w-0">
+        <p className="truncate text-xs text-slate-500 sm:text-sm">{label}</p>
+        <p className="text-lg font-bold leading-tight text-slate-900 sm:text-xl">{value}</p>
       </div>
     </div>
   )

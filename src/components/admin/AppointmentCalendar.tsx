@@ -32,7 +32,10 @@ interface Props {
 }
 
 export function AppointmentCalendar({ staffId, status, onSelect, onCreate }: Props) {
-  const [mode, setMode] = useState<'day' | 'week'>('week')
+  // En móvil arranca en vista Día (la Semana requiere scroll horizontal).
+  const [mode, setMode] = useState<'day' | 'week'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'day' : 'week',
+  )
   const [anchor, setAnchor] = useState<Date>(new Date())
 
   const rangeStart = mode === 'week' ? startOfWeek(anchor, { weekStartsOn: 1 }) : startOfDay(anchor)

@@ -24,7 +24,7 @@ import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
-import { PaymentBadge } from '@/components/StatusBadge'
+import { StatusBadge, PaymentBadge } from '@/components/StatusBadge'
 
 export function AppointmentsPage() {
   const queryClient = useQueryClient()
@@ -84,24 +84,26 @@ export function AppointmentsPage() {
               <button
                 onClick={() => setView('calendar')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3',
                   view === 'calendar' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100',
                 )}
               >
-                <CalendarRange className="h-4 w-4" /> Calendario
+                <CalendarRange className="h-4 w-4" /> <span className="hidden sm:inline">Calendario</span>
               </button>
               <button
                 onClick={() => setView('table')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3',
                   view === 'table' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100',
                 )}
               >
-                <LayoutList className="h-4 w-4" /> Tabla
+                <LayoutList className="h-4 w-4" /> <span className="hidden sm:inline">Tabla</span>
               </button>
             </div>
             <Button onClick={() => openNew()}>
-              <Plus className="h-4 w-4" /> Nueva cita
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Nueva cita</span>
+              <span className="sm:hidden">Nueva</span>
             </Button>
           </div>
         }
@@ -171,7 +173,37 @@ export function AppointmentsPage() {
         <EmptyState title="Sin citas" description="No hay citas que coincidan con los filtros." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          {/* Tarjetas (móvil) — tap para ver/editar el detalle */}
+          <div className="space-y-3 md:hidden">
+            {data.items.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => setSelected(a)}
+                className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-colors hover:bg-slate-50"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-medium text-slate-900">{formatDate(a.startTime, 'd MMM yyyy')}</p>
+                    <p className="text-xs text-slate-500">
+                      {formatTime(a.startTime)} – {formatTime(a.endTime)}
+                    </p>
+                  </div>
+                  <p className="font-semibold text-slate-900">{formatCurrency(a.price, a.currency)}</p>
+                </div>
+                <p className="mt-2 text-sm text-slate-800">{a.client.fullName}</p>
+                <p className="text-xs text-slate-400">
+                  {a.service.name} · {a.staff.fullName}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <StatusBadge status={a.status} />
+                  <PaymentBadge status={a.paymentStatus} />
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Tabla (escritorio) */}
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
