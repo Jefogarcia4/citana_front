@@ -1,0 +1,11 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/assets/*",
+      "/favicon.svg",
+      "/icons.svg",
+      "/*.{js,css,png,jpg,jpeg,gif,svg,ico,json,webmanifest,txt,woff,woff2}"
+    ]
+  }
+}
